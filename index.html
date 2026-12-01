@@ -173,7 +173,7 @@ h2 { font: 700 72px/1.08 var(--font-display); letter-spacing: -.015em; margin-to
 .demo-bar .tag { font: 700 18px var(--font-mono); background: var(--accent); color: #111; border-radius: 6px; padding: 5px 12px; letter-spacing: .06em; }
 .demo-bar h3 { font: 700 28px var(--font-display); }
 .demo-bar p { font-size: 22px; color: var(--muted); margin-left: auto; }
-.demo-qr { position: absolute; right: 38px; top: 90px; z-index: 20; background: #fff; padding: 14px; border-radius: 12px; color: #111; text-align: center; font: 16px var(--font-body); }
+.demo-qr { position: absolute; left: 38px; top: 150px; right: auto; z-index: 20; background: #fff; padding: 14px; border-radius: 12px; color: #111; text-align: center; font: 16px var(--font-body); }
 .demo-qr canvas { display: block; width: 150px !important; height: 150px !important; margin: 0 auto 8px; }
 .demo-qr small { display:block; font-size:14px; color:#444; }
 .demo-frame { position: absolute; left: 0; top: 76px; width: 1440px; height: 753px; border: 0; transform: scale(1.33334); transform-origin: 0 0; background: #0B0C0F; }
@@ -253,7 +253,7 @@ body.editing [data-edit] { outline: 1px dashed rgba(255,181,71,.6); outline-offs
           <div class="px" id="tPx">—</div>
           <div class="chg" id="tChg">&nbsp;</div>
           <svg id="spark" viewBox="0 0 480 190" preserveAspectRatio="none"></svg>
-          <div class="cap">Модельное движение цены · автономная симуляция</div>
+          <div class="cap">Модельное движение цены · учебный рынок</div>
         </div>
       </div>
     </div>
@@ -338,7 +338,7 @@ body.editing [data-edit] { outline: 1px dashed rgba(255,181,71,.6); outline-offs
 
   <!-- ========== 6. ДЕМО: ЖИВОЙ РЫНОК ========== -->
   <section class="slide demo" data-demo="exchange.html?embed=1&mode=live&v=3">
-    <div class="demo-bar"><span class="tag">ДЕМО 1</span><h3>Симуляция рынка BTC/USDT</h3><p>Модельные котировки и стакан · учебный счёт $10 000</p></div>
+    <div class="demo-bar"><span class="tag">ДЕМО 1</span><h3>Модельный рынок BTC/USDT</h3><p>Модельные котировки и стакан · учебный счёт $10 000</p></div>
     <iframe class="demo-frame" title="Демо-биржа: живой рынок"></iframe>
     <div class="demo-qr" data-qr><div class="qr-code"></div><small>Сканируйте QR и торгуйте<br>на своём телефоне</small></div>
   </section>
@@ -498,7 +498,7 @@ function loadTitle() {
   const price = values.at(-1), change = (price / values[0] - 1) * 100;
   document.getElementById('tPx').textContent = '$' + nf(2).format(price);
   const ce = document.getElementById('tChg');
-  ce.textContent = fmtPct(change) + ' · симуляция';
+  ce.textContent = fmtPct(change) + ' · модель';
   ce.className = 'chg ' + (change >= 0 ? 'up' : 'down');
   const lo = Math.min(...values), hi = Math.max(...values);
   const pts = values.map((v, n) => (n / (values.length - 1) * 480).toFixed(1) + ',' + (180 - (v - lo) / (hi - lo || 1) * 170).toFixed(1));

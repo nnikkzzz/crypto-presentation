@@ -234,7 +234,7 @@ td.t { font-family: var(--sans); }
   <header class="top">
     <div class="logo"><i></i>DEMO·EX <small>учебный счёт</small></div>
     <nav class="modes" id="modes" aria-label="Режим рынка">
-      <button data-mode="live" class="on">Симуляция</button>
+      <button data-mode="live" class="on">Учебный режим</button>
     </nav>
     <div class="sym">
       <select id="symSel" aria-label="Торговая пара">
@@ -448,10 +448,10 @@ function synthBook(p) {
 /* =========================================================
    ИСТОЧНИК 1: ЖИВОЙ РЫНОК (Binance WebSocket)
    ========================================================= */
-/* Живые источники отключены: демо работает только на локальной симуляции. */
+/* Живые источники отключены: демо работает только на локальном рынке. */
 
 /* =========================================================
-   ИСТОЧНИК 2: СИМУЛЯЦИЯ (если нет интернета)
+   ИСТОЧНИК 2: ЛОКАЛЬНЫЙ РЫНОК
    ========================================================= */
 function startSim(symbol, isFallback) {
   let p = market.price || DEFAULT_PX[symbol] || DEFAULT_PX.BTCUSDT;
@@ -468,7 +468,7 @@ function startSim(symbol, isFallback) {
     const k = p / x;
     market.candles = arr.map(c => ({ ...c, o: c.o * k, h: c.h * k, l: c.l * k, c: c.c * k }));
   }
-  setStatus('sim', 'Симуляция · без интернета');
+  setStatus('sim', 'Учебный рынок · автономно');
   let drift = 0;
   const timer = setInterval(() => {
     drift = drift * 0.98 + (random() - 0.5) * 0.00004;
