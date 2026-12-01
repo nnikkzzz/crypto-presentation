@@ -437,8 +437,8 @@ function synthBook(p) {
   for (const side of ['b', 'a']) {
     const arr = synth[side];
     for (let i = 0; i < 20; i++) {
-      const prev = arr[i] ?? (0.3 + random() * 1.6);
-      arr[i] = clamp(prev * (0.88 + random() * 0.24) + (random() < 0.04 ? random() * 2 : 0), 0.08, 4);
+      const prev = arr[i] ?? (0.3 + Math.random() * 1.6);
+      arr[i] = clamp(prev * (0.88 + Math.random() * 0.24) + (Math.random() < 0.04 ? Math.random() * 2 : 0), 0.08, 4);
     }
   }
   market.bids = synth.b.map((s, i) => [p - half - i * tick, s * unit / st]);
@@ -490,7 +490,7 @@ function buildPath(o, h, l, c) {
   for (let i = 0; i < SUB; i++) {
     const u = (i + 1) / SUB * 3, seg = Math.min(2, Math.floor(u - 1e-9)), f = u - seg;
     let v = a[seg] + (a[seg + 1] - a[seg]) * f;
-    if (f > 0.01 && f < 0.99) v += (random() - 0.5) * (h - l) * 0.12;
+    if (f > 0.01 && f < 0.99) v += (Math.random() - 0.5) * (h - l) * 0.12;
     out.push(clamp(v, l, h));
   }
   return out;
@@ -538,10 +538,10 @@ function stepReplay() {
   const p = replay.path[replay.sub];
   replay.simTime = t + (replay.sub + 0.5) / SUB * sc.interval;
   synthBook(p);
-  const n = 1 + (random() * 3 | 0);
+  const n = 1 + (Math.random() * 3 | 0);
   for (let i = 0; i < n; i++) {
-    const tradeQty = v / SUB / n * (0.4 + random() * 1.2);
-    onTrade(p, replay.simTime, tradeQty, p < market.price || (p === market.price && random() < 0.5));
+    const tradeQty = v / SUB / n * (0.4 + Math.random() * 1.2);
+    onTrade(p, replay.simTime, tradeQty, p < market.price || (p === market.price && Math.random() < 0.5));
   }
   if (++replay.sub >= SUB) {
     const cd = market.candles.at(-1);
