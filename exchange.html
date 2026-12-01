@@ -234,7 +234,7 @@ td.t { font-family: var(--sans); }
   <header class="top">
     <div class="logo"><i></i>DEMO·EX <small>учебный счёт</small></div>
     <nav class="modes" id="modes" aria-label="Режим рынка">
-      <button data-mode="live" class="on">Живой рынок</button>
+      <button data-mode="live" class="on">Симуляция</button>
     </nav>
     <div class="sym">
       <select id="symSel" aria-label="Торговая пара">
@@ -344,7 +344,7 @@ td.t { font-family: var(--sans); }
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="liq-flash" id="liq"><div class="box"><h1>ЛИКВИДАЦИЯ</h1><p id="liqText"></p><div class="lost" id="liqLost"></div></div></div>
 
-<script src="scenarios.js"></script>
+<!-- Historical scenario bundle is intentionally omitted: the demo always runs locally. -->
 <script>
 'use strict';
 /* =========================================================
@@ -356,8 +356,6 @@ const FEE_MAKER = 0.0002;     // 0,02% — лимитный ордер доба�
 const MMR = 0.004;            // поддерживающая маржа 0,4%
 const LEVERAGES = [1, 2, 5, 10, 20, 50, 100];
 const BOOK_ROWS = 9;
-const REST = 'https://data-api.binance.vision';
-const WS_HOSTS = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'];
 const DEFAULT_PX = { BTCUSDT: 65000, ETHUSDT: 3000, SOLUSDT: 150 };
 const REPLAY_SECONDS = 120;   // длительность сценария при скорости 1×
 const SUB = 9;                // тиков на одну 15-минутную свечу (O→H/L→L/H→C)
@@ -439,8 +437,8 @@ function synthBook(p) {
   for (const side of ['b', 'a']) {
     const arr = synth[side];
     for (let i = 0; i < 20; i++) {
-      const prev = arr[i] ?? (0.3 + Math.random() * 1.6);
-      arr[i] = clamp(prev * (0.88 + Math.random() * 0.24) + (Math.random() < 0.04 ? Math.random() * 2 : 0), 0.08, 4);
+      const prev = arr[i] ?? (0.3 + random() * 1.6);
+      arr[i] = clamp(prev * (0.88 + random() * 0.24) + (random() < 0.04 ? random() * 2 : 0), 0.08, 4);
     }
   }
   market.bids = synth.b.map((s, i) => [p - half - i * tick, s * unit / st]);
@@ -450,86 +448,34 @@ function synthBook(p) {
 /* =========================================================
    ИСТОЧНИК 1: ЖИВОЙ РЫНОК (Binance WebSocket)
    ========================================================= */
-function startLive(symbol) {
-  let stopped = false, ws = null, got = false, attempt = 0, fbTimer;
-  const s = symbol.toLowerCase();
-  setStatus('connect', 'Подключение к Binance…');
-
-  fetch(`${REST}/api/v3/klines?symbol=${symbol}&interval=1m&limit=200`)
-    .then(r => r.json())
-    .then(rows => {
-      if (stopped || !Array.isArray(rows)) return;
-      const hist = rows.map(k => ({ t: k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
-      const cur = market.candles;
-      market.candles = hist.filter(c => !cur.length || c.t < cur[0].t).concat(cur);
-      if (!market.price) { market.price = hist.at(-1).c; synthBook(market.price); }
-      markDirty();
-    }).catch(() => {});
-
-  const connect = () => {
-    ws = new WebSocket(`${WS_HOSTS[attempt % 2]}/stream?streams=${s}@aggTrade/${s}@depth20@100ms/${s}@kline_1m/${s}@ticker`);
-    ws.onmessage = ev => {
-      if (stopped) return;
-      const { stream, data } = JSON.parse(ev.data);
-      if (!got || attempt) { got = true; attempt = 0; setStatus('live', 'LIVE · Binance'); }
-      if (stream.endsWith('@aggTrade')) {
-        onTrade(+data.p, data.T / 1000, +data.q, data.m);
-        try { localStorage.setItem('px:' + symbol, data.p); } catch {}
-      } else if (stream.includes('@depth')) {
-        market.bids = data.bids.map(([p, q]) => [+p, +q]);
-        market.asks = data.asks.map(([p, q]) => [+p, +q]);
-        markDirty('book');
-      } else if (stream.endsWith('@kline_1m')) {
-        const k = data.k, t = k.t / 1000, c = market.candles.at(-1);
-        const nc = { t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v };
-        if (c && c.t === t) Object.assign(c, nc); else if (!c || t > c.t) market.candles.push(nc);
-      } else if (stream.endsWith('@ticker')) {
-        market.change24 = +data.P;
-      }
-    };
-    ws.onclose = () => {
-      if (stopped) return;
-      if (++attempt > 4) return fallback();
-      setStatus('connect', 'Переподключение…');
-      setTimeout(connect, 1500);
-    };
-  };
-  const fallback = () => {
-    stopped = true; clearTimeout(fbTimer);
-    try { ws && ws.close(); } catch {}
-    feed = startSim(symbol, true);
-  };
-  connect();
-  fbTimer = setTimeout(() => { if (!got && !stopped) fallback(); }, 8000);
-  return { stop() { stopped = true; clearTimeout(fbTimer); try { ws && ws.close(); } catch {} } };
-}
+/* Живые источники отключены: демо работает только на локальной симуляции. */
 
 /* =========================================================
    ИСТОЧНИК 2: СИМУЛЯЦИЯ (если нет интернета)
    ========================================================= */
 function startSim(symbol, isFallback) {
-  let saved = 0;
-  try { saved = +localStorage.getItem('px:' + symbol) || 0; } catch {}
-  let p = market.price || saved || DEFAULT_PX[symbol];
+  let p = market.price || DEFAULT_PX[symbol] || DEFAULT_PX.BTCUSDT;
+  let seed = (symbol.split('').reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 2166136261) ^ 0x9e3779b9) >>> 0;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   if (!market.candles.length) {
     const now = Math.floor(Date.now() / 60000) * 60;
     let x = p; const arr = [];
     for (let i = 0; i < 180; i++) {
       const o = x; let h = o, l = o;
-      for (let j = 0; j < 20; j++) { x *= 1 + (Math.random() - 0.5) * 0.0016; h = Math.max(h, x); l = Math.min(l, x); }
-      arr.push({ t: now - (180 - i) * 60, o, h, l, c: x, v: 5 + Math.random() * 40 });
+      for (let j = 0; j < 20; j++) { x *= 1 + (random() - 0.5) * 0.0016; h = Math.max(h, x); l = Math.min(l, x); }
+      arr.push({ t: now - (180 - i) * 60, o, h, l, c: x, v: 5 + random() * 40 });
     }
     const k = p / x;
     market.candles = arr.map(c => ({ ...c, o: c.o * k, h: c.h * k, l: c.l * k, c: c.c * k }));
   }
-  setStatus('sim', isFallback ? 'Нет связи с биржей · симуляция' : 'Симуляция');
+  setStatus('sim', 'Симуляция · без интернета');
   let drift = 0;
   const timer = setInterval(() => {
-    drift = drift * 0.98 + (Math.random() - 0.5) * 0.00004;
-    const shock = Math.random() < 0.004 ? (Math.random() - 0.5) * 0.006 : 0;
-    p *= 1 + drift + (Math.random() - 0.5) * 0.0005 + shock;
+    drift = drift * 0.98 + (random() - 0.5) * 0.00004;
+    const shock = random() < 0.004 ? (random() - 0.5) * 0.006 : 0;
+    p *= 1 + drift + (random() - 0.5) * 0.0005 + shock;
     synthBook(p);
-    onTrade(p, Date.now() / 1000, Math.random() * Math.random() * 40000 / p, p < market.price);
+    onTrade(p, Date.now() / 1000, random() * random() * 40000 / p, p < market.price);
   }, 200);
   return { stop() { clearInterval(timer); } };
 }
@@ -544,7 +490,7 @@ function buildPath(o, h, l, c) {
   for (let i = 0; i < SUB; i++) {
     const u = (i + 1) / SUB * 3, seg = Math.min(2, Math.floor(u - 1e-9)), f = u - seg;
     let v = a[seg] + (a[seg + 1] - a[seg]) * f;
-    if (f > 0.01 && f < 0.99) v += (Math.random() - 0.5) * (h - l) * 0.12;
+    if (f > 0.01 && f < 0.99) v += (random() - 0.5) * (h - l) * 0.12;
     out.push(clamp(v, l, h));
   }
   return out;
@@ -592,10 +538,10 @@ function stepReplay() {
   const p = replay.path[replay.sub];
   replay.simTime = t + (replay.sub + 0.5) / SUB * sc.interval;
   synthBook(p);
-  const n = 1 + (Math.random() * 3 | 0);
+  const n = 1 + (random() * 3 | 0);
   for (let i = 0; i < n; i++) {
-    const tradeQty = v / SUB / n * (0.4 + Math.random() * 1.2);
-    onTrade(p, replay.simTime, tradeQty, p < market.price || (p === market.price && Math.random() < 0.5));
+    const tradeQty = v / SUB / n * (0.4 + random() * 1.2);
+    onTrade(p, replay.simTime, tradeQty, p < market.price || (p === market.price && random() < 0.5));
   }
   if (++replay.sub >= SUB) {
     const cd = market.candles.at(-1);
@@ -1176,11 +1122,11 @@ function setMode(mode) {
   $('#limitPx').value = '';   // цена прошлого режима здесь не имеет смысла
   closeModal();
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  const isReplay = mode !== 'live';
+  const isReplay = false;
   $('#app').classList.toggle('is-replay', isReplay);
   $('#symSel').hidden = isReplay;
   $('#pairLbl').hidden = !isReplay;
-  market.mode = isReplay ? 'replay' : 'live';
+  market.mode = 'live';
   if (isReplay) {
     market.symbol = 'BTCUSDT'; market.base = 'BTC';
     feed = startReplay(mode);
@@ -1194,7 +1140,7 @@ function setMode(mode) {
   } else {
     market.symbol = $('#symSel').value;
     market.base = market.symbol.replace('USDT', '');
-    feed = startLive(market.symbol);
+    feed = startSim(market.symbol, false);
   }
   if (ui.type === 'limit' && market.price) $('#limitPx').value = fmtP(market.price).replace(/\s/g, '');
   $('#bookQtyH').textContent = 'Кол-во, ' + market.base;
@@ -1317,7 +1263,7 @@ function bind() {
 
 bind();
 const startMode = params.get('mode');
-setMode(startMode && SCN[startMode] ? startMode : 'live');
+setMode('live');
 requestAnimationFrame(frame);
 </script>
 </body>

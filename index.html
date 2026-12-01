@@ -245,15 +245,15 @@ body.editing [data-edit] { outline: 1px dashed rgba(255,181,71,.6); outline-offs
         <div>
           <div class="eyebrow reveal d1">Проект · криптовалюты</div>
           <h1 class="reveal d2" data-edit>Рынок без&nbsp;границ <span>и&nbsp;выходных</span></h1>
-          <p class="lead reveal d3" data-edit>Как устроены торги на криптобирже. Покажу на живом демо-счёте: реальные котировки, стакан заявок, плечо и ликвидация.</p>
+          <p class="lead reveal d3" data-edit>Как устроены торги на криптобирже. Покажу на автономном демо-счёте: движение цены, стакан заявок, плечо и ликвидация.</p>
           <div class="author reveal d4" data-edit>Авторы: <b>Паршин Никита · Бариев Райнур</b><br>Группа <b>МЭиТ24-6</b></div>
         </div>
         <div class="quote-card reveal d3">
-          <div class="pair"><span>BTC / USDT</span><span class="live"><i></i>LIVE</span></div>
+          <div class="pair"><span>BTC / USDT</span><span class="live"><i></i>DEMO</span></div>
           <div class="px" id="tPx">—</div>
           <div class="chg" id="tChg">&nbsp;</div>
           <svg id="spark" viewBox="0 0 480 190" preserveAspectRatio="none"></svg>
-          <div class="cap">Последние 48 часов · данные Binance в реальном времени</div>
+          <div class="cap">Модельное движение цены · автономная симуляция</div>
         </div>
       </div>
     </div>
@@ -337,8 +337,8 @@ body.editing [data-edit] { outline: 1px dashed rgba(255,181,71,.6); outline-offs
   </section>
 
   <!-- ========== 6. ДЕМО: ЖИВОЙ РЫНОК ========== -->
-  <section class="slide demo" data-demo="exchange.html?embed=1&mode=live&v=2">
-    <div class="demo-bar"><span class="tag">ДЕМО 1</span><h3>Живой рынок BTC/USDT</h3><p>Реальные котировки и стакан Binance · учебный счёт $10 000</p></div>
+  <section class="slide demo" data-demo="exchange.html?embed=1&mode=live&v=3">
+    <div class="demo-bar"><span class="tag">ДЕМО 1</span><h3>Симуляция рынка BTC/USDT</h3><p>Модельные котировки и стакан · учебный счёт $10 000</p></div>
     <iframe class="demo-frame" title="Демо-биржа: живой рынок"></iframe>
     <div class="demo-qr" data-qr><div class="qr-code"></div><small>Сканируйте QR и торгуйте<br>на своём телефоне</small></div>
   </section>
@@ -387,7 +387,7 @@ body.editing [data-edit] { outline: 1px dashed rgba(255,181,71,.6); outline-offs
         <div class="tk reveal d3"><div class="num">02</div><div><h3 data-edit>Биржа — это стакан заявок</h3><p data-edit>Цену делают покупатели и продавцы. Комиссии, спред и проскальзывание платит каждый, кто торгует.</p></div></div>
         <div class="tk reveal d4"><div class="num">03</div><div><h3 data-edit>Главный риск — плечо и контрагент</h3><p data-edit>Волатильность можно пережить. Ликвидацию и банкротство биржи пережить нельзя.</p></div></div>
       </div>
-      <div class="thanks reveal d5"><h2 data-edit>Спасибо! <span class="acc">Вопросы?</span></h2><p>Данные: Binance, CoinGecko<br>Демо-счёт учебный, деньги ненастоящие</p></div>
+      <div class="thanks reveal d5"><h2 data-edit>Спасибо! <span class="acc">Вопросы?</span></h2><p>Показатели рынка на слайдах учебные; котировки симулируются<br>Демо-счёт учебный, деньги ненастоящие</p></div>
     </div>
   </section>
 
@@ -406,7 +406,7 @@ body.editing [data-edit] { outline: 1px dashed rgba(255,181,71,.6); outline-offs
    =========================================== */
 const nf = d => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtPct = v => (v >= 0 ? '+' : '−') + nf(2).format(Math.abs(v)) + '%';
-const REST = 'https://data-api.binance.vision';
+
 
 /* ===========================================
    КОНТРОЛЛЕР ПРЕЗЕНТАЦИИ
@@ -493,49 +493,29 @@ document.getElementById('nextBtn').onclick = () => deck.show(deck.current + 1);
 /* ===========================================
    ЖИВЫЕ ДАННЫЕ: титул, цифры рынка, бегущая строка
    =========================================== */
-async function loadTitle() {
-  try {
-    const [t, k] = await Promise.all([
-      fetch(`${REST}/api/v3/ticker/24hr?symbol=BTCUSDT`).then(r => r.json()),
-      fetch(`${REST}/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=48`).then(r => r.json()),
-    ]);
-    document.getElementById('tPx').textContent = '$' + nf(2).format(+t.lastPrice);
-    const chg = +t.priceChangePercent, ce = document.getElementById('tChg');
-    ce.textContent = fmtPct(chg) + ' за 24 часа';
-    ce.className = 'chg ' + (chg >= 0 ? 'up' : 'down');
-    const cl = k.map(x => +x[4]), lo = Math.min(...cl), hi = Math.max(...cl);
-    const pts = cl.map((v, i) => `${(i / (cl.length - 1) * 480).toFixed(1)},${(180 - (v - lo) / (hi - lo || 1) * 170).toFixed(1)}`);
-    const col = cl.at(-1) >= cl[0] ? '#2EBD85' : '#F6465D';
-    document.getElementById('spark').innerHTML = `
-      <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      <polygon points="0,190 ${pts.join(' ')} 480,190" fill="url(#sg)"/>
-      <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
-  } catch { document.getElementById('tChg').textContent = 'нет связи с биржей'; }
+function loadTitle() {
+  const values = Array.from({length:48}, (_, n) => 65000 * (1 + Math.sin(n * 0.31) * 0.012 + Math.sin(n * 0.07) * 0.018));
+  const price = values.at(-1), change = (price / values[0] - 1) * 100;
+  document.getElementById('tPx').textContent = '$' + nf(2).format(price);
+  const ce = document.getElementById('tChg');
+  ce.textContent = fmtPct(change) + ' · симуляция';
+  ce.className = 'chg ' + (change >= 0 ? 'up' : 'down');
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const pts = values.map((v, n) => (n / (values.length - 1) * 480).toFixed(1) + ',' + (180 - (v - lo) / (hi - lo || 1) * 170).toFixed(1));
+  const col = values.at(-1) >= values[0] ? '#2EBD85' : '#F6465D';
+  document.getElementById('spark').innerHTML = '<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".35"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs><polygon points="0,190 ' + pts.join(' ') + ' 480,190" fill="url(#sg)"/><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="3" vector-effect="non-scaling-stroke"/>';
 }
 
-async function loadGlobal() {
-  try {
-    const { data } = await fetch('https://api.coingecko.com/api/v3/global').then(r => r.json());
-    const cap = data.total_market_cap.usd, vol = data.total_volume.usd;
-    document.getElementById('gCap').innerHTML = `$${nf(2).format(cap / 1e12)}<small> трлн</small>`;
-    document.getElementById('gVol').innerHTML = `$${nf(0).format(vol / 1e9)}<small> млрд</small>`;
-    document.getElementById('gBtc').innerHTML = `${nf(1).format(data.market_cap_percentage.btc)}<small>%</small>`;
-    document.getElementById('gSrc').textContent = `Источник: CoinGecko · данные на ${new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
-  } catch {
-    document.getElementById('gSrc').textContent = 'Источник: CoinGecko · сейчас недоступен';
-  }
+function loadGlobal() {
+  document.getElementById('gCap').innerHTML = '$2,45<small> трлн</small>';
+  document.getElementById('gVol').innerHTML = '$86<small> млрд</small>';
+  document.getElementById('gBtc').innerHTML = '54,2<small>%</small>';
+  document.getElementById('gSrc').textContent = 'Учебные значения · локальная демонстрация';
 }
-
-const TICKER = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'TONUSDT', 'DOGEUSDT', 'USDCUSDT'];
-async function loadTicker() {
-  try {
-    const rows = await fetch(`${REST}/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(TICKER))}`).then(r => r.json());
-    const html = rows.map(r => {
-      const p = +r.lastPrice, c = +r.priceChangePercent;
-      return `<span><b>${r.symbol.replace('USDT', '')}</b>$${nf(p >= 100 ? 2 : 4).format(p)} <span class="${c >= 0 ? 'up' : 'down'}">${fmtPct(c)}</span></span>`;
-    }).join('');
-    document.getElementById('tickerTrack').innerHTML = html + html;   // дубль — для бесшовной прокрутки
-  } catch {}
+function loadTicker() {
+  const assets = [['BTC',65000,1.2],['ETH',3000,-0.6],['SOL',150,2.1],['BNB',580,0.4],['XRP',0.52,-0.8],['TON',5.4,1.1],['DOGE',0.16,0.7],['USDC',1,0]];
+  const html = assets.map(a => '<span><b>'+a[0]+'</b>$'+nf(a[1] >= 100 ? 2 : 4).format(a[1])+' <span class="'+(a[2] >= 0 ? 'up' : 'down')+'">'+fmtPct(a[2])+'</span></span>').join('');
+  document.getElementById('tickerTrack').innerHTML = html + html;
 }
 
 /* QR для самостоятельной мобильной биржи участников — отдельная от экрана ведущих */
